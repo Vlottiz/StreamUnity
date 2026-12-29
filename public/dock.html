@@ -18,7 +18,7 @@ header .st{flex:none}header a{margin-left:auto;position:sticky;right:0;backgroun
 .name{font-weight:700;margin-right:6px}.note{color:#ffd166;margin-right:6px}
 .emote{height:20px;vertical-align:middle}
 .acts{display:none;position:absolute;right:6px;top:1px;gap:4px;background:#23252c;padding-left:8px}
-.msg:hover .acts,.msg:focus-within .acts{display:flex}
+.msg:hover .acts,.msg:focus-within .acts{display:flex}.idle .acts{display:none!important}
 button{font:600 12px "Segoe UI",system-ui,sans-serif;color:#fff;background:#3a3d48;border:0;border-radius:4px;padding:3px 8px;cursor:pointer}
 button:hover{background:#4b4f5d}button.ban{background:#b3202c}button.ban:hover{background:#d32936}button:disabled{opacity:.5}
 button:focus-visible{outline:2px solid #fff}
@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid #fff}
 <script src="/common.js"></script>
 <script>
 const $ = (id) => document.getElementById(id), list = $('list');
-let rows = [], held = [], mod = {}, hover = false, toastTimer;
+let rows = [], held = [], mod = {}, hover = false, pinned = true, toastTimer;
 function toast(text, undo) {
   const t = $('toast'), b = t.querySelector('button');
   t.querySelector('span').textContent = text; b.hidden = !undo; b.onclick = undo || null; t.hidden = false;
@@ -75,16 +75,35 @@ function render(m) {
   actions(x); rows.push(x); list.append(x.row); $('empty').hidden = true;
   while (rows.length > 200) rows.shift().row.remove();
 }
-// While the mouse is on the chat or it is scrolled up, new messages wait, so a Ban button never moves under the cursor.
+// While the mouse is moving over the chat or someone scrolled up, new messages wait, so a Ban button never moves under
+// the cursor. Only scrolling up unpins the chat: a smaller panel or a taller row must not stop it from following.
+const toEnd = () => { list.scrollTop = list.scrollHeight; };
 function flush(force) {
-  if (held.length && (force || (!hover && atEnd()))) { held.splice(0).forEach(render); list.scrollTop = list.scrollHeight; }
+  if (force) pinned = true;
+  if (force || (!hover && pinned)) { held.splice(0).forEach(render); toEnd(); }
   $('new').hidden = !held.length;
   $('new').textContent = `${held.length} new, show`;
 }
-$('new').onclick = () => flush(true);
-list.onmouseenter = () => { hover = true; };
-list.onmouseleave = () => { hover = false; if (stuck) { stuck = false; list.scrollTop = list.scrollHeight; } flush(); };
-list.onscroll = () => flush();
+// A mouse that lies still stops counting after a while. The buttons then stay away until it moves, so nothing is pressed by accident.
+let idle, spot = '', top_ = 0;
+function rest(still) { clearTimeout(idle); hover = false; list.classList.toggle('idle', still); }
+list.onmousemove = (e) => {
+  const at = e.screenX + ',' + e.screenY;
+  if (at === spot) return; // the browser also reports rows moving under a still mouse
+  spot = at; rest(false); hover = true;
+  idle = setTimeout(() => { rest(true); flush(); }, 8000);
+};
+list.onmouseleave = () => { rest(false); flush(); };
+$('new').onclick = (e) => { spot = e.screenX + ',' + e.screenY; rest(true); flush(true); };
+list.onscroll = () => {
+  const now = list.scrollTop;
+  if (atEnd()) pinned = true; else if (now < top_) pinned = false;
+  top_ = now;
+  if (pinned && held.length) flush();
+};
+const follow = () => { if (pinned && !hover) toEnd(); };
+new ResizeObserver(follow).observe(list);
+list.addEventListener('load', follow, true); // emotes that arrive later can make a row taller
 function status(s) {
   const bad = ['TT', 'TW', 'YT'].filter((p) => s[p].state === 'error' && s[p].detail).map((p) => `${TAGS[p]}: ${s[p].detail}.`);
   $('empty').textContent = ['Chat from Twitch, YouTube and TikTok shows up here.', ...bad].join(' ');
@@ -97,16 +116,15 @@ function status(s) {
   const a = el('a', '', 'Settings'); a.href = '/'; a.target = '_blank'; if (window === top) $('head').append(a);
 }
 // The banner sits below the chat and never moves the rows, so a Ban button stays where it is.
-let alertTimer, stuck = false, sound;
+let alertTimer, sound;
 function banner(texts, ok, fresh) {
-  const a = $('alert'), end = atEnd() || stuck;
+  const a = $('alert');
   a.hidden = !texts.length;
   a.className = ok ? 'ok' : fresh ? 'fresh' : '';
   a.querySelector('div').replaceChildren(...texts.map((t) => el('p', '', t)));
   a.querySelector('button').hidden = ok;
   document.body.style.setProperty('--b', a.offsetHeight + 'px');
-  if (end && !hover) list.scrollTop = list.scrollHeight;
-  stuck = end && hover;
+  follow();
 }
 function beep(volume) {
   if (!volume) return;
@@ -147,7 +165,7 @@ function outs(s) {
 }
 listen({
   out: outs, alert: alarm,
-  init(d) { clearTimeout(gone); gone = 0; mod = d.mod; outs(d.out); alarm({ list: d.alerts, fixed: [] }); status(d.status); rows.forEach((x) => x.row.remove()); rows = []; held = []; d.history.forEach(render); list.scrollTop = list.scrollHeight; flush(); },
+  init(d) { clearTimeout(gone); gone = 0; mod = d.mod; outs(d.out); alarm({ list: d.alerts, fixed: [] }); status(d.status); rows.forEach((x) => x.row.remove()); rows = []; held = []; d.history.forEach(render); flush(true); },
   message(m) { held.push(m); if (held.length > 200) held.shift(); flush(); },
   remove(r) {
     held.forEach((m) => { if (matches(m, r)) m.removed = true; });

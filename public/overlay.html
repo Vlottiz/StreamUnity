@@ -22,7 +22,7 @@ function fade(x) {
   if (look.fadeSeconds) x.t = setTimeout(() => { x.row.style.opacity = 0; x.t = setTimeout(() => drop(x), 600); }, Math.max(0, x.until()));
 }
 function add(m) {
-  if (m.removed || (look.fadeSeconds && Date.now() - m.ts > look.fadeSeconds * 1000 + 5000)) return;
+  if (m.removed || (look.fadeSeconds && Date.now() - m.at > look.fadeSeconds * 1000 + 5000)) return;
   const born = Date.now(), x = { m, row: line(m) };
   x.until = () => born + look.fadeSeconds * 1000 - Date.now();
   shown.push(x); list.append(x.row); fade(x);

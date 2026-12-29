@@ -82,13 +82,18 @@ export function toMessage(item) {
 
 export function applyActions(actions, bus) {
   for (const a of actions || []) {
-    const msg = toMessage(a.addChatItemAction?.item);
-    if (msg) bus.message(msg);
-    const gone = a.removeChatItemAction || a.markChatItemAsDeletedAction;
-    if (gone?.targetItemId) bus.remove({ id: 'yt:' + gone.targetItemId });
-    const user = a.removeChatItemByAuthorAction || a.markChatItemsByAuthorAsDeletedAction;
-    if (user?.externalChannelId) bus.remove({ platform: 'YT', userId: user.externalChannelId });
+    // One entry in a shape nobody expected must not take the rest with it.
+    try { apply(a, bus); } catch (e) { console.error('[YT] skipped an entry:', e.message, Object.keys(a || {}).join()); }
   }
+}
+function apply(a, bus) {
+  // YouTube holds some messages for review: first an empty placeholder, then the real one as a replacement.
+  const msg = toMessage(a.addChatItemAction?.item || a.replaceChatItemAction?.replacementItem);
+  if (msg) bus.message(msg);
+  const gone = a.removeChatItemAction || a.markChatItemAsDeletedAction;
+  if (gone?.targetItemId) bus.remove({ id: 'yt:' + gone.targetItemId });
+  const user = a.removeChatItemByAuthorAction || a.markChatItemsByAuthorAsDeletedAction;
+  if (user?.externalChannelId) bus.remove({ platform: 'YT', userId: user.externalChannelId });
 }
 
 const nextOf = (chat) => {
@@ -139,6 +144,7 @@ export function startYouTube(channel, extraVideos, bus) {
   const stop = new AbortController();
   const open = new Map(); // videoId -> is its chat open
   const every = Number(process.env.ALLCHAT_RESCAN_MS) || 45_000;
+  const steady = Number(process.env.ALLCHAT_STEADY_MS) || 30_000;
   let problem = '';
 
   const report = () => {
@@ -151,9 +157,17 @@ export function startYouTube(channel, extraVideos, bus) {
   const follow = (id) => {
     if (open.has(id)) return;
     open.set(id, false);
-    readChat(id, bus, stop.signal, () => { open.set(id, true); report(); })
+    let since = Infinity;
+    readChat(id, bus, stop.signal, () => { since = Date.now(); open.set(id, true); report(); })
       .catch((e) => { if (!stop.signal.aborted) console.error('[YT]', id, e.message); })
-      .finally(() => { open.delete(id); report(); });
+      .finally(() => {
+        open.delete(id); report();
+        if (stop.signal.aborted) return;
+        // A chat that was working may only have hiccuped. Look again now, not at the next scan.
+        const lasted = Date.now() - since;
+        console.log(`[YT] chat ${id} ended`);
+        if (lasted > steady) setTimeout(() => { if (!stop.signal.aborted) follow(id); }, 2000);
+      });
   };
   (async () => {
     bus.setStatus('YT', 'connecting');

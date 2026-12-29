@@ -5,6 +5,7 @@ export class Bus {
   seen = new Set();
   status = { TT: { state: 'off' }, TW: { state: 'off' }, YT: { state: 'off' } };
   clients = new Set();
+  counts = { TT: 0, TW: 0, YT: 0 };
 
   send(type, data) { for (const c of this.clients) c(type, data); }
 
@@ -13,6 +14,8 @@ export class Bus {
     if (this.seen.has(msg.id)) return;
     this.seen.add(msg.id);
     if (this.seen.size > 5000) this.seen.delete(this.seen.values().next().value);
+    msg.at = Date.now(); // when it got here; the platforms' own clocks can differ from this one
+    this.counts[msg.platform]++;
     this.history.push(msg);
     if (this.history.length > MAX) this.history.shift();
     this.send('message', msg);

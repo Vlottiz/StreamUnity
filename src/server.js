@@ -46,6 +46,11 @@ const updater = new Updater({
 });
 const look = () => ({ fontSize: config.fontSize, fadeSeconds: config.fadeSeconds, background: config.background });
 
+// For the log: shows which platform went quiet, and when.
+setInterval(() => {
+  if (Object.values(bus.status).some((s) => s.state === 'live')) console.log('Chat messages in the last 5 minutes:', Object.entries(bus.counts).map(([p, n]) => `${p} ${n} (${bus.status[p].state})`).join(', '), `| pages open: ${bus.clients.size}`);
+  bus.counts = { TT: 0, TW: 0, YT: 0 };
+}, 5 * 60_000).unref();
 const stops = {};
 function start(platform) {
   stops[platform]?.();

@@ -79,7 +79,10 @@ export function startTikTok(username, apiKey, bus, Connection = TikTokLiveConnec
       const k = kind.replace(/^Webcast|Message$/g, '');
       got[k] = (got[k] || 0) + 1;
     });
-    c.on('chat', (d) => { if (!stopped) bus.message(toMessage(d)); });
+    c.on('chat', (d) => {
+      if (stopped) return;
+      try { bus.message(toMessage(d)); } catch (e) { console.error('[TT] skipped a message:', e.message); }
+    });
     c.on('imDelete', (d) => {
       for (const id of d.deleteMsgIds || []) bus.remove({ id: 'tt:' + id });
       for (const id of d.deleteUserIds || []) bus.remove({ platform: 'TT', userId: String(id) });
