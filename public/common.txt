@@ -1,0 +1,47 @@
+// Shared by the overlay and the dock. Chat text is only ever inserted as text, never as HTML.
+const TAGS = { TT: 'TikTok', TW: 'Twitch', YT: 'YouTube' };
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function nameColor(m) {
+  let h, s = 75, l = 70;
+  if (m.color) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(m.color.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60; l = (max + min) * 50; s = !d ? 0 : (d / (1 - Math.abs(max + min - 1))) * 100;
+    l = Math.max(l, 68); // dark names are unreadable on dark backgrounds
+  } else { h = 0; for (const c of m.name) h = (h * 31 + c.codePointAt(0)) % 360; }
+  return `hsl(${h} ${s}% ${l}%)`;
+}
+function line(m) {
+  const row = el('div', 'msg');
+  row.dataset.id = m.id;
+  const tag = el('span', 'tag ' + m.platform, m.platform);
+  tag.title = TAGS[m.platform];
+  row.append(tag);
+  for (const b of m.badges) row.append(el('span', 'badge', b));
+  const name = el('span', 'name', m.name);
+  name.style.color = nameColor(m);
+  row.append(name);
+  if (m.note) row.append(el('span', 'note', m.note));
+  const body = el('span', 'body');
+  for (const p of m.parts) {
+    if (p.img && /^https:\/\//.test(p.img)) { const i = el('img', 'emote'); i.src = p.img; i.alt = p.alt || ''; body.append(i); }
+    else body.append(p.text ?? p.alt ?? '');
+  }
+  row.append(body);
+  return row;
+}
+const matches = (m, r) => (r.id ? m.id === r.id : m.platform === r.platform && (!r.userId || m.userId === r.userId));
+function listen(on, as = '') {
+  const es = new EventSource('/api/events?as=' + as);
+  for (const k of Object.keys(on)) if (k !== 'down') es.addEventListener(k, (e) => on[k](JSON.parse(e.data)));
+  es.onerror = () => { on.down?.(); if (es.readyState === 2) { es.close(); setTimeout(() => listen(on, as), 3000); } };
+}
+async function post(path, body) {
+  let r;
+  try { r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
+  catch { throw new Error('StreamUnity is not running.'); }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error);
+  return d;
+}

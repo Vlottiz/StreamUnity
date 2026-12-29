@@ -1,0 +1,165 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>StreamUnity</title><link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+body{margin:0;background:#17181c;color:#e9e9ee;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0 0 14px}h2{font-size:18px;margin:34px 0 8px}
+p{margin:6px 0;color:#b9bac6}label{display:block;margin:14px 0 0;font-weight:600}
+label small{display:block;font-weight:400;color:#a4a6b3;font-size:13px}
+input{width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:6px;border:1px solid #444754;background:#22242b;color:#fff;font:inherit}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end}
+button{font:600 14px "Segoe UI",system-ui,sans-serif;color:#fff;background:#3a3d48;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}
+button.main{background:#7c3aed}button:hover{filter:brightness(1.15)}:focus-visible{outline:2px solid #b79bff;outline-offset:1px}
+.row{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.st{display:flex;gap:10px;align-items:center;padding:5px 0}.st b{width:70px}.st span{color:#b9bac6}
+.dot{width:10px;height:10px;border-radius:50%;background:#666a78}.live .dot{background:#37d67a}.error .dot{background:#ff5d5d}.slow .dot{background:#ff9d3b}.connecting .dot,.waiting .dot{background:#f2b84b}
+code{background:#2b2d36;padding:3px 7px;border-radius:4px;color:#fff;user-select:all}
+ol{padding-left:22px;color:#b9bac6}li{margin:5px 0}a{color:#b79bff}
+.bad{color:#ff8d8d}.good{color:#5fe39a}#code{font-size:26px;letter-spacing:3px}
+@media(max-width:520px){.three{grid-template-columns:1fr}}
+.place{border-top:1px solid #2f313a;padding:12px 0}.place .top{display:flex;align-items:center;gap:10px}
+.place .top label{margin:0;display:flex;align-items:center;gap:9px;min-width:170px}.place input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#7c3aed}
+.place .st{padding:0;font-size:13px}.place .fields{display:grid;grid-template-columns:1fr 190px;gap:0 12px;align-items:end}.place .wide{grid-column:1/-1}
+select{width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:6px;border:1px solid #444754;background:#22242b;color:#fff;font:inherit}
+@media(max-width:520px){.place .fields{grid-template-columns:1fr}}
+#side{display:none}
+@media(min-width:1040px){#side{display:block;position:fixed;left:0;top:0;bottom:0;width:400px;height:100%;border:0;border-right:1px solid #2c2e36}main{margin-left:calc(400px + max(0px,(100vw - 1080px)/2))}}
+</style>
+<iframe id="side" src="/dock" title="Chat"></iframe>
+<main>
+<h1><img src="/logo.svg" alt="" width="44" height="44" style="vertical-align:-11px;margin-right:12px">StreamUnity</h1>
+<div id="status"></div>
+<form id="f">
+<h2>Channels</h2>
+<label>TikTok username<small>The @name on the profile. The Live Center link does not include it. If TikTok chat ever stops working, open the TikFinity desktop app on this PC and its chat is used instead.</small><input name="tiktok" placeholder="@username"></label>
+<label>Twitch channel<input name="twitch" placeholder="name or twitch.tv link"></label>
+<label>YouTube channel<small>Live streams on this channel are found automatically, horizontal and vertical.</small><input name="youtube" placeholder="@handle or channel link"></label>
+<label>Extra YouTube stream links (optional)<small>Only needed if a stream is unlisted or is not picked up. Paste the watch link.</small><input name="youtubeLinks"></label>
+<label>TikTok connection key (optional)<small>Leave this empty. It is not your stream key. Only needed if TikTok keeps saying there were too many tries; then get one free from eulerstream.com.</small><input name="tiktokKey" type="password" autocomplete="new-password"></label>
+<h2>On-stream look</h2>
+<div class="three">
+<label>Text size<input name="fontSize" type="number" min="10" max="80"></label>
+<label>Hide after seconds<small>0 keeps messages</small><input name="fadeSeconds" type="number" min="0" max="3600"></label>
+<label>Dark backing %<small>0 is see-through</small><input name="background" type="number" min="0" max="100"></label>
+</div>
+<h2>Problem alerts</h2>
+<p>If a platform drops or your upload can't keep up, the chat dock shows a red banner and plays a sound.</p>
+<label>Alert volume<small>All the way left is silent. The sound plays on your PC, so viewers hear it too if your desktop audio is on stream.</small><input name="alertVolume" type="range" min="0" max="100" step="5" style="padding:0;accent-color:#7c3aed"></label>
+<div class="row"><button type="button" id="testalert">Test alert</button></div>
+<div class="row"><button class="main">Save</button><button type="button" id="test">Send test messages</button><span id="saved" role="status"></span></div>
+</form>
+<h2>Add it to OBS</h2>
+<ol>
+<li>On stream: Sources, +, Browser. URL <code>http://localhost:4747/overlay</code>, width 500, height 700.</li>
+<li>If you stream to several places at once: Twitch's rules say not to show other platforms' chat on the Twitch stream. The dock below is private, so it is always fine.</li>
+<li>For reading and banning: Docks menu, Custom Browser Docks. Name it StreamUnity, URL <code>http://localhost:4747/dock</code>.</li>
+</ol>
+<h2>Stream everywhere</h2>
+<p>OBS sends one stream to StreamUnity, and StreamUnity passes it on to every platform that is ticked. When you press Start Streaming in OBS, <b>all ticked platforms go live</b>.</p>
+<p>In OBS: Settings, Stream. Service <b>Custom</b>, Server <code>rtmp://127.0.0.1:1935/live</code>, Stream Key <code>main</code>. In Settings, Output: set Output Mode to <b>Advanced</b>, then Rate Control CBR, Bitrate 6000, Keyframe Interval 2 s.</p>
+<p>For a vertical picture on TikTok and Shorts, install the free <a href="https://github.com/Aitum/obs-vertical-canvas/releases/latest" target="_blank" rel="noopener">Aitum Vertical</a> plugin for OBS. In its settings, Streaming: Server <code>rtmp://127.0.0.1:1935/live</code>, Key <code>vertical</code>, Video Bitrate 4000, and tick "Start and stop streaming when main OBS starts and stops streaming".</p>
+<form id="o"><div id="places"></div>
+<div class="row"><button class="main">Save platforms</button><span id="osaved" role="status"></span></div></form>
+<p id="feed" role="status"></p>
+<h2>Twitch bans</h2>
+<div id="in" hidden><p>Logged in as <b id="who"></b>. Point at a Twitch message in the dock to delete it, time the person out or ban them.</p><div class="row"><button id="out">Log out</button></div></div>
+<div id="login" hidden>
+<p>Reading chat works without this. To ban from the dock, do this once:</p>
+<ol>
+<li>Open <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener">Twitch's app page</a> and log in. Twitch requires two-factor login to be on.</li>
+<li>Name: anything unique. OAuth Redirect URL: <code>http://localhost</code>. Category: Chat Bot. Client Type: <b>Public</b>.</li>
+<li>Press Create, open Manage, and copy the Client ID here.</li>
+</ol>
+<label>Client ID<input id="cid" autocomplete="off"></label>
+<div class="row"><button class="main" id="go">Log in with Twitch</button></div>
+</div>
+<div id="wait" hidden><p>Open <a id="link" target="_blank" rel="noopener">this Twitch page</a> and approve this code with the streaming account:</p><p id="code"></p></div>
+<p class="bad" id="moderr" role="status"></p>
+<h2>App</h2>
+<p>You can close this window. StreamUnity keeps running in the background and restarts itself if something freezes. The button below closes it fully, which ends any stream going through it.</p>
+<label id="auto" hidden style="display:none"><input type="checkbox" style="width:18px;height:18px;margin:0 9px 0 0;vertical-align:-3px;accent-color:#7c3aed">Start with Windows, so you only need to open OBS</label>
+<div class="row"><button id="quit">Close StreamUnity</button><a href="/log" target="_blank">Show log</a></div>
+</main>
+<script src="/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), f = $('f');
+fetch('/api/settings').then((r) => r.json()).then((c) => {
+  for (const i of f.elements) if (i.name) i.value = c[i.name] ?? '';
+  $('cid').value = c.twitchClientId || '';
+  places(c.outputs);
+  if (c.canAutostart) {
+    const box = $('auto').querySelector('input');
+    $('auto').hidden = false; $('auto').style.display = ''; box.checked = c.autostart;
+    box.onchange = () => post('/api/autostart', { on: box.checked }).catch((x) => { box.checked = !box.checked; $('moderr').textContent = x.message; });
+  }
+});
+const say = (t, bad) => { $('saved').textContent = t; $('saved').className = bad ? 'bad' : 'good'; };
+f.onsubmit = async (e) => { e.preventDefault(); try { await post('/api/settings', Object.fromEntries(new FormData(f))); say('Saved'); } catch (x) { say(x.message, true); } };
+$('test').onclick = () => post('/api/test').then(() => say('Sent, check OBS'), (x) => say(x.message, true));
+let sure;
+$('quit').onclick = async () => {
+  if (!sure) { $('quit').textContent = 'Close and end streams?'; sure = setTimeout(() => { sure = 0; $('quit').textContent = 'Close StreamUnity'; }, 4000); return; }
+  await post('/api/quit').catch(() => {}); $('quit').textContent = 'Closed'; $('quit').disabled = true;
+};
+$('testalert').onclick = () => post('/api/alerts/test').catch((x) => say(x.message, true));
+$('out').onclick = () => post('/api/twitch/logout');
+$('go').onclick = async () => { $('moderr').textContent = ''; try { mod(await post('/api/twitch/login', { clientId: $('cid').value })); } catch (x) { $('moderr').textContent = x.message; } };
+const boxes = {};
+let lastOut;
+function field(text, input, cls) { const l = el('label', cls, text); l.append(input); return l; }
+function places(list) {
+  for (const [id, o] of Object.entries(list)) {
+    const box = el('div', 'place'), top = el('div', 'top'), f = el('div', 'fields');
+    const on = el('input'); on.type = 'checkbox'; on.checked = o.on;
+    const name = el('label'); name.append(on, o.name);
+    const st = el('div', 'st'); top.append(name, st);
+    const key = el('input'); key.type = 'password'; key.autocomplete = 'off'; key.placeholder = o.hasKey ? 'Saved. Paste a new one to replace it' : 'Paste the stream key';
+    const pic = el('select'); for (const [v, t] of [['main', 'Horizontal (main)'], ['vertical', 'Vertical']]) { const x = el('option', '', t); x.value = v; pic.append(x); } pic.value = o.source;
+    const url = el('input'); url.value = o.url; url.placeholder = 'rtmp:// or rtmps:// address';
+    if (o.ownUrl) f.append(field('Server address', url, 'wide'));
+    f.append(field('Stream key', key), field('Picture', pic));
+    box.append(top, f); $('places').append(box);
+    boxes[id] = { on, key, pic, url, st };
+  }
+  if (lastOut) outs(lastOut);
+}
+function outs(s) {
+  lastOut = s;
+  for (const [id, b] of Object.entries(boxes)) {
+    const o = s.outputs[id], what = { live: `Live, ${(o.kbps / 1000).toFixed(1)} Mbps`, waiting: 'Ready', connecting: 'Connecting', error: 'Problem', slow: 'Struggling', off: '' }[o.state];
+    b.st.className = 'st ' + o.state;
+    b.st.replaceChildren(...(o.state === 'off' ? [] : [el('i', 'dot'), el('span', '', what + (o.detail ? ': ' + o.detail : ''))]));
+  }
+  const lines = [];
+  for (const [k, t] of [['main', 'Main picture'], ['vertical', 'Vertical picture']]) {
+    const f = s.sources[k];
+    if (f.active) lines.push(`${t} from OBS: ${(f.kbps / 1000).toFixed(1)} Mbps.` + (f.keySeconds > 4.5 ? ` Keyframes are ${f.keySeconds} s apart. In OBS, Settings, Output, set Output Mode to Advanced and Keyframe Interval to 2 s.` : ''));
+  }
+  const up = Object.values(s.outputs).reduce((n, o) => n + o.kbps, 0);
+  if (up) lines.push(`Total upload: ${(up / 1000).toFixed(1)} Mbps.`);
+  $('feed').textContent = s.problem || lines.join(' ') || 'OBS is not streaming to StreamUnity right now.';
+  $('feed').className = s.problem ? 'bad' : '';
+}
+$('o').onsubmit = async (e) => {
+  e.preventDefault();
+  const body = {};
+  for (const [id, b] of Object.entries(boxes)) body[id] = { on: b.on.checked, key: b.key.value, source: b.pic.value, url: b.url.value };
+  try {
+    await post('/api/outputs', body);
+    for (const b of Object.values(boxes)) if (b.key.value) { b.key.value = ''; b.key.placeholder = 'Saved. Paste a new one to replace it'; }
+    $('osaved').textContent = 'Saved'; $('osaved').className = 'good';
+  } catch (x) { $('osaved').textContent = x.message; $('osaved').className = 'bad'; }
+};
+function mod(s) {
+  $('in').hidden = !s.loggedInAs; $('who').textContent = s.loggedInAs;
+  $('wait').hidden = !s.pending; $('login').hidden = !!(s.loggedInAs || s.pending);
+  if (s.pending) { $('code').textContent = s.pending.code; if (/^https:/.test(s.pending.url)) $('link').href = s.pending.url; }
+  $('moderr').textContent = s.error;
+}
+function status(s) {
+  $('status').replaceChildren(...['TT', 'TW', 'YT'].map((p) => {
+    const what = { live: 'Connected', waiting: 'Waiting', connecting: 'Connecting', error: 'Problem', off: 'Off' }[s[p].state];
+    const d = el('div', 'st ' + s[p].state); d.append(el('i', 'dot'), el('b', '', TAGS[p]), el('span', '', what + (s[p].detail ? ': ' + s[p].detail : ''))); return d;
+  }));
+}
+listen({ init(d) { status(d.status); mod(d.mod); outs(d.out); }, status, mod, out: outs, down() { $('status').textContent = 'StreamUnity is not running. Start it again, and this page will reconnect.'; } });
+</script></html>
