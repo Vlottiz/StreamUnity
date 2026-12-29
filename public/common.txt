@@ -32,9 +32,15 @@ function line(m) {
   return row;
 }
 const matches = (m, r) => (r.id ? m.id === r.id : m.platform === r.platform && (!r.userId || m.userId === r.userId));
+let pageVersion;
 function listen(on, as = '') {
   const es = new EventSource('/api/events?as=' + as);
-  for (const k of Object.keys(on)) if (k !== 'down') es.addEventListener(k, (e) => on[k](JSON.parse(e.data)));
+  for (const k of Object.keys(on)) if (k !== 'down') es.addEventListener(k, (e) => {
+    const d = JSON.parse(e.data);
+    // After an update the page itself is out of date.
+    if (k === 'init') { if (pageVersion && d.update.version !== pageVersion) return location.reload(); pageVersion = d.update.version; }
+    on[k](d);
+  });
   es.onerror = () => { on.down?.(); if (es.readyState === 2) { es.close(); setTimeout(() => listen(on, as), 3000); } };
 }
 async function post(path, body) {

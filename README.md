@@ -11,17 +11,18 @@
 - **Horizontal and vertical.** Send a vertical picture to TikTok and Shorts while Twitch and YouTube get the normal one, using the free [Aitum Vertical](https://github.com/Aitum/obs-vertical-canvas) plugin.
 - **Twitch moderation.** Delete, time out and ban from the dock.
 - **Problem alerts.** A red banner and a sound when a platform drops or your upload can't keep up.
+- **Updates itself.** New releases install when you are not live, and the old version comes back if a new one doesn't start.
 - **Keeps running.** Chat and streaming run separately, and a watchdog restarts either one if it freezes.
 
 Every part is optional. Use only the chat, only the streaming, or just some of the platforms.
 
 ## Install (Windows)
 
-1. Get `StreamUnity-Windows.zip` from [Releases](https://github.com/Vlottiz/StreamUnity/releases) and unzip it.
-2. Put `StreamUnity.exe` somewhere permanent and open it. It is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
+1. Get `StreamUnity.exe` from the [latest release](https://github.com/Vlottiz/StreamUnity/releases/latest).
+2. Put it somewhere permanent, such as Documents, and open it. It is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
 3. Type your channel names under **Channels** and press **Save**.
 
-No release there yet? [Build it yourself](#build-it-yourself).
+It updates itself from this page when you are not live. You can turn that off at the bottom of the settings.
 
 ## Set up OBS
 
@@ -43,6 +44,7 @@ More detail, including vertical video and Twitch bans, is in [README.txt](README
 
 - Settings, stream keys and the Twitch login are stored on your PC in `%APPDATA%\StreamUnity`. They are not encrypted, so don't share that folder.
 - The app only accepts connections from your own computer.
+- It checks GitHub for a new version when it starts and every six hours, unless you turn updates off.
 - To connect to TikTok chat, it asks [Euler Stream](https://www.eulerstream.com) to set up the connection for that live.
 
 ## Good to know
@@ -63,6 +65,14 @@ To make `dist/StreamUnity.exe`, on Windows:
 ```bash
 node package.mjs
 ```
+
+### Publishing a release
+
+Everyone who has the app gets the new version automatically, so test it first.
+
+1. Raise `version` in `package.json`, for example to `1.7.0`, and build the exe.
+2. Create a GitHub release with the matching tag, `v1.7.0`.
+3. Attach the file as `StreamUnity.exe`, with exactly that name and not zipped.
 
 `npm test` runs the tests. They need ffmpeg, openssl and a global install of Playwright.
 

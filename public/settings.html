@@ -77,6 +77,9 @@ select{width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-r
 <h2>App</h2>
 <p>You can close this window. StreamUnity keeps running in the background and restarts itself if something freezes. The button below closes it fully, which ends any stream going through it.</p>
 <label id="auto" hidden style="display:none"><input type="checkbox" style="width:18px;height:18px;margin:0 9px 0 0;vertical-align:-3px;accent-color:#7c3aed">Start with Windows, so you only need to open OBS</label>
+<label id="upd" hidden style="display:none"><input type="checkbox" style="width:18px;height:18px;margin:0 9px 0 0;vertical-align:-3px;accent-color:#7c3aed">Update automatically, never while you are live</label>
+<p id="ver" role="status"></p>
+<div class="row"><button id="updgo" hidden>Check for updates</button></div>
 <div class="row"><button id="quit">Close StreamUnity</button><a href="/log" target="_blank">Show log</a></div>
 </main>
 <script src="/common.js"></script>
@@ -155,11 +158,20 @@ function mod(s) {
   if (s.pending) { $('code').textContent = s.pending.code; if (/^https:/.test(s.pending.url)) $('link').href = s.pending.url; }
   $('moderr').textContent = s.error;
 }
+function update(s) {
+  const box = $('upd').querySelector('input'), go = $('updgo');
+  $('ver').textContent = `Version ${s.version}. ${s.text}` + (s.state === 'ready' ? (s.auto ? ' It installs by itself about five minutes after you stop streaming.' : ' Install it when you are not live.') : '');
+  $('upd').hidden = go.hidden = !s.can; $('upd').style.display = s.can ? '' : 'none';
+  box.checked = s.auto; go.disabled = s.state === 'checking' || s.state === 'installing';
+  go.textContent = s.state === 'ready' ? 'Install now' : 'Check for updates';
+  go.onclick = () => post(s.state === 'ready' ? '/api/update/install' : '/api/update/check').catch((x) => { $('ver').textContent = x.message; });
+  box.onchange = () => post('/api/update/auto', { on: box.checked }).catch(() => { box.checked = !box.checked; });
+}
 function status(s) {
   $('status').replaceChildren(...['TT', 'TW', 'YT'].map((p) => {
     const what = { live: 'Connected', waiting: 'Waiting', connecting: 'Connecting', error: 'Problem', off: 'Off' }[s[p].state];
     const d = el('div', 'st ' + s[p].state); d.append(el('i', 'dot'), el('b', '', TAGS[p]), el('span', '', what + (s[p].detail ? ': ' + s[p].detail : ''))); return d;
   }));
 }
-listen({ init(d) { status(d.status); mod(d.mod); outs(d.out); }, status, mod, out: outs, down() { $('status').textContent = 'StreamUnity is not running. Start it again, and this page will reconnect.'; } });
+listen({ init(d) { status(d.status); mod(d.mod); outs(d.out); update(d.update); }, status, mod, update, out: outs, down() { $('status').textContent = 'StreamUnity is not running. Start it again, and this page will reconnect.'; } });
 </script></html>

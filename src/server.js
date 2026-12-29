@@ -18,6 +18,7 @@ import { startYouTube } from './youtube.js';
 import { startTikTok } from './tiktok.js';
 import { withTikFinity } from './tikfinity.js';
 import { TwitchMod } from './twitch-mod.js';
+import { Updater } from './update.js';
 import { PLACES, parseServer, idleState } from './restream.js';
 
 const PORT = Number(process.env.ALLCHAT_PORT) || 4747;
@@ -38,6 +39,11 @@ const alerts = new Alerts((a) => {
   sendAlert(a);
 });
 setInterval(() => alerts.check(outState), 1000);
+const updater = new Updater({
+  isLive: () => Object.values(outState.sources).some((s) => s.active) || bus.status.TT.state === 'live' || bus.status.YT.state === 'live',
+  isOn: () => config.autoUpdate,
+  onChange: (s) => bus.send('update', { ...s, auto: config.autoUpdate }),
+});
 const look = () => ({ fontSize: config.fontSize, fadeSeconds: config.fadeSeconds, background: config.background });
 
 const stops = {};
@@ -93,6 +99,9 @@ const actions = {
   },
   '/api/alerts/dismiss'() { alerts.dismiss(); },
   '/api/alerts/test'() { sendAlert({ list: [{ id: 'test', text: 'This is a test. Real problems look and sound like this.' }], fixed: [], sound: true, test: true }); },
+  '/api/update/auto'(b) { save({ autoUpdate: !!b.on }); updater.auto(); },
+  async '/api/update/check'() { await updater.check(); },
+  async '/api/update/install'() { await updater.install(); },
   async '/api/autostart'(b) { await setAutostart(!!b.on); },
   '/api/quit'() { setTimeout(() => tell({ t: 'quit' }), 100); },
   ...(process.env.ALLCHAT_TEST && { '/api/freeze'(b) { if (b.part === 'web') setTimeout(() => { for (;;); }, 50); else tell({ t: 'freeze', part: b.part }); } }),
@@ -180,7 +189,7 @@ async function readLog() {
 function events(req, res) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
   const push = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
-  push('init', { history: bus.history, status: bus.status, mod: mod.state, look: look(), out: outState, alerts: alerts.list });
+  push('init', { history: bus.history, status: bus.status, mod: mod.state, look: look(), out: outState, alerts: alerts.list, update: { ...updater.state, auto: config.autoUpdate } });
   push.as = new URL(req.url, HOME).searchParams.get('as') || '';
   bus.clients.add(push);
   const beat = setInterval(() => res.write(': hi\n\n'), 20_000);

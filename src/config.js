@@ -21,6 +21,7 @@ const defaults = {
   fadeSeconds: 0,
   background: 0,
   alertVolume: 50,
+  autoUpdate: true,
   auth: null,
   outputs: {},
 };

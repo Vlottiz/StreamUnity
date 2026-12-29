@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { dataDir, legacyDir } from './config.js';
 import { selfArgs } from './part.js';
+import { rollBack } from './update.js';
 
 const HOME = `http://localhost:${Number(process.env.ALLCHAT_PORT) || 4747}/`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,7 +52,7 @@ async function stop(old) {
 }
 
 export async function launch(role) {
-  const wantStop = role === '--stop', quiet = role === '--background';
+  const wantStop = role === '--stop', quiet = role !== '' && !wantStop;
   const now = await running();
   if (wantStop) {
     if (!now) return void console.log('StreamUnity is not running.');
@@ -71,6 +72,11 @@ export async function launch(role) {
   for (let i = 0; i < 40; i++) {
     await sleep(500);
     if (await running() === VERSION) { console.log('StreamUnity is running in the background.'); return quiet || openBrowser(); }
+  }
+  if (role === '--updated') {
+    fs.writeFileSync(dataDir + '/stop', '');
+    await sleep(4000); // the watchdog of the broken version closes itself
+    if (await rollBack().catch((e) => console.error('[update]', e.message))) return void spawn(process.execPath, ['--background'], { detached: true, windowsHide: true, stdio: 'ignore' }).unref();
   }
   show('StreamUnity did not start. Details are in ' + path.join(dataDir, 'log.txt'));
   process.exitCode = 1;

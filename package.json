@@ -1,6 +1,6 @@
 {
   "name": "streamunity",
-  "version": "1.5.4",
+  "version": "1.6.0",
   "description": "TikTok, Twitch and YouTube chat in one place inside OBS, plus streaming to all of them at once",
   "scripts": {
     "build": "node build.mjs",

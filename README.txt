@@ -14,7 +14,7 @@ START
 - To close StreamUnity fully, use "Close StreamUnity" at the bottom of the settings.
 - Coming from All Chat? Close it fully, then open StreamUnity.exe. Settings, keys and
   logins move over. You can delete All Chat.exe. OBS needs no changes.
-- To update, replace StreamUnity.exe with the new one after closing it fully.
+- It updates itself when you are not live. You can turn that off next to "Start with Windows".
 
 ADD TO OBS (once)
 - Chat on stream: Sources, +, Browser.
