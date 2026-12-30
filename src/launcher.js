@@ -30,7 +30,7 @@ function openBrowser() {
     // Edge comes with Windows and can show the page as a plain app window, without tabs or an address bar.
     const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean)
       .map((d) => path.join(d, 'Microsoft', 'Edge', 'Application', 'msedge.exe')).find((f) => fs.existsSync(f));
-    [cmd, args] = edge ? [edge, ['--app=' + HOME, '--window-size=1180,860']] : ['rundll32', ['url.dll,FileProtocolHandler', HOME]];
+    [cmd, args] = edge ? [edge, ['--app=' + HOME, '--window-size=1360,900']] : ['rundll32', ['url.dll,FileProtocolHandler', HOME]];
   }
   spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }

@@ -70,7 +70,7 @@ export function startTikTok(username, apiKey, bus, Connection = TikTokLiveConnec
     const c = conn = new Connection(username, {
       fetchRoomInfoOnConnect: false, // only repeats the live check below, and TikTok tends to block it
     });
-    let ended = false, heard = Date.now();
+    let ended = false, heard = Date.now(), since = Infinity;
     const got = {}; // what TikTok sent since the last report, by kind
     c.on('error', (e) => console.error('[TT]', e?.info || '', why(e?.exception || e)));
     c.on('decodedData', (kind) => {
@@ -102,9 +102,9 @@ export function startTikTok(username, apiKey, bus, Connection = TikTokLiveConnec
       if (!live) { bus.setStatus('TT', 'waiting', `@${username} is not live yet`); return again(20_000); }
       await c.connect(room);
       if (stopped || ended) return void drop(c);
-      c.on('disconnected', (d) => { console.log('[TT] TikTok closed the connection', d?.code ?? '', d?.reason ?? ''); over(); });
+      c.on('disconnected', (d) => { console.log('[TT] TikTok closed the connection', d?.code ?? '', d?.reason ?? ''); over(Date.now() - since > 60_000 ? 1500 : 10_000); }); // messages are missed until it is back
       delay = 60_000;
-      heard = Date.now();
+      heard = since = Date.now();
       clearInterval(watch);
       const report = () => {
         const list = Object.entries(got).map(([k, n]) => `${k} ${n}`).join(', ');

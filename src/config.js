@@ -20,6 +20,9 @@ const defaults = {
   fontSize: 22,
   fadeSeconds: 0,
   background: 0,
+  streamOrder: 'up', // up: newest message at the bottom. down: newest at the top
+  dockSize: 18,
+  dockOrder: 'up',
   alertVolume: 50,
   autoUpdate: true,
   auth: null,

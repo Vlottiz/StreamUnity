@@ -2,7 +2,7 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 body{font:600 var(--size,22px)/1.35 "Segoe UI",system-ui,sans-serif;color:#fff}
-#list{position:absolute;inset:auto 0 0 0;padding:.4em}
+#list{position:absolute;inset:auto 0 0 0;padding:.4em}.down #list{inset:0 0 auto 0}
 .msg{width:fit-content;max-width:100%;box-sizing:border-box;margin-top:.3em;padding:.15em .45em;border-radius:.35em;background:rgb(12 12 16/var(--bg,0));overflow-wrap:anywhere;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 6px #000;transition:opacity .6s}
 .tag{display:inline-block;font-weight:800;font-size:.68em;line-height:1;padding:.28em .42em;border-radius:.3em;margin-right:.5em;vertical-align:.14em;text-shadow:none;color:#fff}
 .TW{background:#7c3aed}.YT{background:#d90429}.TT{background:#000;box-shadow:-2px 0 #25f4ee,2px 0 #fe2c55}
@@ -21,15 +21,18 @@ function fade(x) {
   clearTimeout(x.t); x.row.style.opacity = 1;
   if (look.fadeSeconds) x.t = setTimeout(() => { x.row.style.opacity = 0; x.t = setTimeout(() => drop(x), 600); }, Math.max(0, x.until()));
 }
+const place = (x) => { if (look.streamOrder === 'down') list.prepend(x.row); else list.append(x.row); };
 function add(m) {
   if (m.removed || (look.fadeSeconds && Date.now() - m.at > look.fadeSeconds * 1000 + 5000)) return;
   const born = Date.now(), x = { m, row: line(m) };
   x.until = () => born + look.fadeSeconds * 1000 - Date.now();
-  shown.push(x); list.append(x.row); fade(x);
+  shown.push(x); place(x); fade(x);
   while (shown.length > 60) drop(shown[0]);
 }
 function style(l) {
   look = l;
+  document.body.classList.toggle('down', l.streamOrder === 'down');
+  shown.forEach(place);
   document.body.style.setProperty('--size', l.fontSize + 'px');
   document.body.style.setProperty('--bg', l.background / 100);
   shown.forEach(fade);

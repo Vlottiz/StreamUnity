@@ -44,7 +44,7 @@ const updater = new Updater({
   isOn: () => config.autoUpdate,
   onChange: (s) => bus.send('update', { ...s, auto: config.autoUpdate }),
 });
-const look = () => ({ fontSize: config.fontSize, fadeSeconds: config.fadeSeconds, background: config.background });
+const look = () => ({ fontSize: config.fontSize, fadeSeconds: config.fadeSeconds, background: config.background, streamOrder: config.streamOrder, dockSize: config.dockSize, dockOrder: config.dockOrder });
 
 // For the log: shows which platform went quiet, and when.
 setInterval(() => {
@@ -70,6 +70,7 @@ function start(platform) {
 }
 
 const num = (v, min, max, d) => (Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Number(v))) : d);
+const order = (v) => (v === 'down' ? 'down' : 'up');
 const str = (v) => String(v ?? '').trim().slice(0, 2000);
 const twitchUser = (v) => { if (!/^\d+$/.test(v || '')) throw new Error('That is not a Twitch user.'); return v; };
 let testNo = 0;
@@ -82,7 +83,7 @@ const actions = {
     if (next.youtubeLinks && !parseYouTubeVideos(next.youtubeLinks).length) throw new Error('Those YouTube stream links do not look right.');
     if (next.tiktok && !parseTikTok(next.tiktok)) throw new Error('For TikTok, use the @username from the profile. The Live Center link does not contain it.');
     const was = { ...config };
-    save({ ...next, fontSize: num(b.fontSize, 10, 80, 22), fadeSeconds: num(b.fadeSeconds, 0, 3600, 0), background: num(b.background, 0, 100, 0), alertVolume: num(b.alertVolume, 0, 100, 50) });
+    save({ ...next, fontSize: num(b.fontSize, 10, 80, 22), fadeSeconds: num(b.fadeSeconds, 0, 3600, 0), background: num(b.background, 0, 100, 0), dockSize: num(b.dockSize, 10, 60, 18), streamOrder: order(b.streamOrder), dockOrder: order(b.dockOrder), alertVolume: num(b.alertVolume, 0, 100, 50) });
     const diff = (...k) => k.some((x) => was[x] !== config[x]);
     if (diff('twitch')) start('TW');
     if (diff('youtube', 'youtubeLinks')) start('YT');

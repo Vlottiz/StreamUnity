@@ -38,7 +38,7 @@ async function setup(t, look = {}) {
   let n = 0;
   const tw = (text, ts = Date.now()) => f.socks.at(-1).send(`@badges=;color=;display-name=Ann;emotes=;id=${++n};user-id=7;tmi-sent-ts=${ts} :ann!a@b PRIVMSG #some_streamer :${text}\r\n`);
   const item = (text, ts = Date.now()) => ({ liveChatTextMessageRenderer: { id: 'y' + ++n, authorName: { simpleText: '@bob' }, authorExternalChannelId: 'UC1', timestampUsec: String(ts * 1000), message: { runs: [{ text }] } } });
-  return { f, tab, tw, item, say: (text, ts) => f.yt.push({ addChatItemAction: { item: item(text, ts) } }) };
+  return { A, f, tab, tw, item, say: (text, ts) => f.yt.push({ addChatItemAction: { item: item(text, ts) } }) };
 }
 const shows = (page, text) => until(() => page.getByText(text, { exact: true }).isVisible(), `"${text}" on screen`);
 
@@ -60,6 +60,22 @@ test('missing chat', { concurrency: true }, async (t) => {
       await shows(dock, 'line 39'); await dock.hover('#list'); await dock.mouse.wheel(0, -300); await sleep(300); await dock.mouse.move(5, 5);
       a.tw('new one'); await dock.getByText('1 new, show').waitFor({ timeout: 4000 }); await dock.click('#new'); await shows(dock, 'new one');
       a.tw('following again'); await shows(dock, 'following again');
+    }),
+    t.test('newest on top: both pages, following, reading back, and switching while running', async (t) => {
+      const a = await setup(t, { dockOrder: 'down', streamOrder: 'down', dockSize: 30 }), dock = await a.tab('/dock'), over = await a.tab('/overlay');
+      const texts = (p) => p.locator('.msg .body').allInnerTexts(), first = async (p, x) => until(async () => (await texts(p))[0] === x, `"${x}" first`);
+      for (let i = 0; i < 40; i++) a.tw('line ' + i);
+      await first(dock, 'line 39'); await first(over, 'line 39'); assert.equal((await texts(dock))[39], 'line 0');
+      assert.equal(await dock.locator('.msg').first().evaluate((e) => getComputedStyle(e).fontSize), '30px');
+      assert.ok((await over.locator('.msg').first().boundingBox()).y < 30, 'starts at the top');
+      await dock.setViewportSize({ width: 380, height: 300 }); a.tw('newest'); await first(dock, 'newest'); assert.equal(await dock.evaluate(() => list.scrollTop), 0);
+      await dock.hover('#list'); await dock.mouse.wheel(0, 300); await sleep(300); await dock.mouse.move(5, 5);
+      a.tw('waits'); await dock.getByText('1 new, show').waitFor({ timeout: 4000 });
+      const b = await dock.locator('#new').boundingBox(); assert.ok(b.y < 120, 'the button is where the new messages are'); await dock.click('#new'); await first(dock, 'waits');
+      const c = await (await fetch(a.A + '/api/settings')).json();
+      const r = await fetch(a.A + '/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...c, dockOrder: 'up', streamOrder: 'up', dockSize: 14 }) }); assert.ok(r.ok);
+      for (const p of [dock, over]) { await until(async () => (await texts(p)).at(-1) === 'waits', 'switched'); }
+      await shows(dock, 'waits'); a.tw('bottom again'); await shows(dock, 'bottom again'); await shows(over, 'bottom again');
     }),
     t.test('a mouse left lying on the dock does not hold chat back for good', async (t) => {
       const a = await setup(t), dock = await a.tab('/dock');

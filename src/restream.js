@@ -251,21 +251,22 @@ export class Restream {
 
   accept(socket) {
     socket.setNoDelay(true);
-    socket.on('error', () => {});
+    let why = 'the connection closed';
+    socket.on('error', (e) => { why = e.message; });
     const r = new Rtmp(socket, false);
     const early = setTimeout(() => socket.destroy(), 15_000);
     let src;
-    const end = () => {
+    const end = (how) => {
       clearTimeout(early);
       if (!src) return;
       const s = src;
       src = null;
       s.active = false; s.reset();
-      console.log(`[OBS] ${s.name} stopped`);
+      console.log(`[OBS] ${s.name} stopped (${how})`);
       for (const o of this.fed(s)) o.stop();
       this.changed();
     };
-    socket.on('close', end);
+    socket.on('close', () => end(why));
     r.on('message', (m) => {
       if (m.type !== COMMAND) { if (src) this.media(src, m); return; }
       const [cmd, id, , name] = amfDecode(m.data);
@@ -290,7 +291,7 @@ export class Restream {
         for (const o of this.fed(s)) o.start();
         this.changed();
       } else if (cmd === 'play') socket.destroy();
-      else if (cmd === 'deleteStream' || cmd === 'FCUnpublish' || cmd === 'closeStream') end();
+      else if (cmd === 'deleteStream' || cmd === 'FCUnpublish' || cmd === 'closeStream') end('OBS ended it');
     });
   }
 

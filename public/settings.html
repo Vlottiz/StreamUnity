@@ -6,7 +6,7 @@ h1{font-size:26px;margin:0 0 14px}h2{font-size:18px;margin:34px 0 8px}
 p{margin:6px 0;color:#b9bac6}label{display:block;margin:14px 0 0;font-weight:600}
 label small{display:block;font-weight:400;color:#a4a6b3;font-size:13px}
 input{width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:6px;border:1px solid #444754;background:#22242b;color:#fff;font:inherit}
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end}.two{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:end}
 button{font:600 14px "Segoe UI",system-ui,sans-serif;color:#fff;background:#3a3d48;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}
 button.main{background:#7c3aed}button:hover{filter:brightness(1.15)}:focus-visible{outline:2px solid #b79bff;outline-offset:1px}
 .row{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
@@ -22,7 +22,7 @@ ol{padding-left:22px;color:#b9bac6}li{margin:5px 0}a{color:#b79bff}
 select{width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-radius:6px;border:1px solid #444754;background:#22242b;color:#fff;font:inherit}
 @media(max-width:520px){.place .fields{grid-template-columns:1fr}}
 #side{display:none}
-@media(min-width:1040px){#side{display:block;position:fixed;left:0;top:0;bottom:0;width:400px;height:100%;border:0;border-right:1px solid #2c2e36}main{margin-left:calc(400px + max(0px,(100vw - 1080px)/2))}}
+@media(min-width:1040px){#side{display:block;position:fixed;left:0;top:0;bottom:0;width:var(--w);height:100%;border:0;border-right:1px solid #2c2e36}:root{--w:clamp(400px,100vw - 700px,720px)}main{margin-left:calc(var(--w) + max(0px,(100vw - var(--w) - 680px)/2))}}
 </style>
 <iframe id="side" src="/dock" title="Chat"></iframe>
 <main>
@@ -41,6 +41,14 @@ select{width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border-r
 <label>Hide after seconds<small>0 keeps messages</small><input name="fadeSeconds" type="number" min="0" max="3600"></label>
 <label>Dark backing %<small>0 is see-through</small><input name="background" type="number" min="0" max="100"></label>
 </div>
+<label>Order<select name="streamOrder"><option value="up">Newest at the bottom, moving up</option><option value="down">Newest at the top, moving down</option></select></label>
+<h2>Your chat</h2>
+<p>The chat only you read: the dock in OBS and the one in this window. Viewers never see it.</p>
+<div class="two">
+<label>Text size<input name="dockSize" type="number" min="10" max="60"></label>
+<label>Order<select name="dockOrder"><option value="up">Newest at the bottom, moving up</option><option value="down">Newest at the top, moving down</option></select></label>
+</div>
+<div class="row"><button type="button" id="pop">Open chat in its own window</button></div>
 <h2>Problem alerts</h2>
 <p>If a platform drops or your upload can't keep up, the chat dock shows a red banner and plays a sound.</p>
 <label>Alert volume<small>All the way left is silent. The sound plays on your PC, so viewers hear it too if your desktop audio is on stream.</small><input name="alertVolume" type="range" min="0" max="100" step="5" style="padding:0;accent-color:#7c3aed"></label>
@@ -96,6 +104,7 @@ fetch('/api/settings').then((r) => r.json()).then((c) => {
   }
 });
 const say = (t, bad) => { $('saved').textContent = t; $('saved').className = bad ? 'bad' : 'good'; };
+$('pop').onclick = () => window.open('/dock', 'streamunity-chat', 'width=560,height=900');
 f.onsubmit = async (e) => { e.preventDefault(); try { await post('/api/settings', Object.fromEntries(new FormData(f))); say('Saved'); } catch (x) { say(x.message, true); } };
 $('test').onclick = () => post('/api/test').then(() => say('Sent, check OBS'), (x) => say(x.message, true));
 let sure;
